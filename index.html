@@ -172,6 +172,16 @@ body{background:#000}
 .n .skip:focus{top:12px}
 .nb{white-space:nowrap}
 .by img{display:block}
+/* Menu bar: stays at the top and slims down after scrolling (.slim is set by the script) */
+html{scroll-padding-top:64px}
+.n{padding-top:100px}
+.n .top{position:fixed;top:0;left:0;right:0;height:100px;padding-block:0;transition:height .2s}
+.n .top .logo{transition:height .2s}
+.n .top.slim{height:64px;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.n .top.slim .logo{height:40px}
+.n .top.slim::after{top:12px}
+.top nav a:not(.btn)[aria-current],.menu a[aria-current]{text-decoration:underline #2D6A9F 3px;text-underline-offset:8px}
+.top nav .btn[aria-current]{background:#1f4d75}
 main:focus{outline:none}
 [hidden]{display:none!important}
 .error{display:none;color:#b3261e;font-size:16px;font-weight:600;line-height:1.4;margin-top:7px}
@@ -228,6 +238,13 @@ main:focus{outline:none}
 .n .form p{margin-bottom:13px}
 .n footer .wrap{padding:22px 16px}
 .n .hero{padding-bottom:40px}
+html{scroll-padding-top:56px}
+.n{padding-top:68px}
+.n .top{height:68px;padding-block:0}
+.n .top.slim{height:56px}
+.n .top.slim .logo{height:34px}
+.n .top.slim::after{top:11px}
+.menu div{max-height:calc(100vh - 60px);overflow-y:auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -408,6 +425,32 @@ main:focus{outline:none}
 
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Menu bar: slim after scrolling, and mark the section being read
+  const bar = document.querySelector('.top');
+  const sections = [...document.querySelectorAll('main section[id]')];
+  let waiting = false;
+  function updateBar() {
+    waiting = false;
+    bar.classList.toggle('slim', window.scrollY > 20);
+    const atEnd = window.scrollY > 20 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    const current = atEnd ? sections.at(-1) : sections.findLast(s => s.getBoundingClientRect().top <= window.innerHeight / 3);
+    bar.querySelectorAll('nav a, .menu a').forEach(link => {
+      if (current && link.hash === '#' + current.id) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  function queueBar() {
+    if (!waiting) { waiting = true; requestAnimationFrame(updateBar); }
+  }
+  window.addEventListener('scroll', queueBar, { passive: true });
+  window.addEventListener('resize', queueBar);
+  updateBar();
+  // Safari can leave a focused form field under the bar
+  document.querySelector('main').addEventListener('focusin', e => requestAnimationFrame(() => {
+    const hidden = bar.offsetHeight + 40 - e.target.getBoundingClientRect().top;
+    if (hidden > 0 && e.target.matches('input, select, textarea')) window.scrollBy(0, -hidden);
+  }));
 
   // Phone menu: close after a choice, on Escape, or on a tap elsewhere
   const menu = document.getElementById('menu');
